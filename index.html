@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Защита станков ЧПУ от провалов напряжения: БАВР 072</title>
+<meta name="description" content="Информационная модель влияния качества электроэнергии на станки ЧПУ: сравнение защит, модель останова, сценарии потерь, экономика и Монте-Карло.">
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">БАВР</div>
+    <div>
+      <div class="brand-title">Качество электроэнергии и станки ЧПУ</div>
+      <div class="brand-sub">Информационная модель для выбора защиты от провалов и перерывов напряжения</div>
+    </div>
+  </div>
+  <div class="status" id="status">загрузка модели...</div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="home" class="active">Главная</button>
+  <button data-tab="analogs">Сравнение защит</button>
+  <button data-tab="data">Данные</button>
+  <button data-tab="model">Модель останова</button>
+  <button data-tab="predict">Прогноз для события</button>
+  <button data-tab="scen">Сценарии защиты</button>
+  <button data-tab="econ">Экономика</button>
+  <button data-tab="mc">Монте-Карло</button>
+  <button data-tab="about">О проекте</button>
+</nav>
+
+<main>
+<!-- ГЛАВНАЯ -->
+<section id="home" class="tab active">
+  <div class="hero">
+    <h1>Какие станки остановятся при провале напряжения и что даст быстрая защита</h1>
+    <p>Станки с ЧПУ выдерживают перерыв питания всего 30-80 мс. Провал или прерывание напряжения дольше этого времени останавливает станок:
+      брак, простой, повторная наладка. Сервис по данным цеха показывает, какие станки и при каких событиях останавливаются,
+      сравнивает варианты защиты (БАВР 072, Zelio Logic, без защиты) и считает экономический эффект.</p>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <h3>Как событие качества электроэнергии превращается в потери</h3>
+    <div class="chain">
+      <div class="st">Показатели качества по ГОСТ 32144-2013</div><div class="ar">→</div>
+      <div class="st">Провал или перерыв напряжения</div><div class="ar">→</div>
+      <div class="st bad">Сбой ЧПУ: потеря позиции, останов</div><div class="ar">→</div>
+      <div class="st bad">Брак, простой, повторная наладка</div>
+    </div>
+    <p class="muted small">Защита помогает, только если переключает питание на резервный ввод быстрее, чем станок успевает отключиться (меньше 80 мс).</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Доля остановов станков по типу защиты</h3><canvas id="chHomeProt"></canvas></div>
+    <div class="card dark">
+      <h3>Что умеет сервис</h3>
+      <ol>
+        <li><b>Сравнение защит</b>: время переключения и функциональность аналогов.</li>
+        <li><b>Модель останова</b>: случайный лес по 518 парам «событие × станок», точность 87 %.</li>
+        <li><b>Прогноз для события</b>: ввод параметров события и станка, вероятность останова.</li>
+        <li><b>Сценарии</b>: какую защиту поставить на какой станок и сколько это сэкономит.</li>
+        <li><b>Экономика и Монте-Карло</b>: NPV, IRR, окупаемость и разброс годовых потерь.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- АНАЛОГИ -->
+<section id="analogs" class="tab">
+  <div class="note">Главный технический критерий: время переключения на резервный ввод меньше 80 мс. Медленнее этого станок ЧПУ успевает отключиться.</div>
+  <div class="card">
+    <h3>Сравнение решений по времени переключения</h3>
+    <div class="table-wrap"><table id="anTable"></table></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Время переключения, мс (логарифмическая шкала)</h3><canvas id="chSwitch"></canvas></div>
+    <div class="card"><h3>Какую часть нужной функциональности закрывает решение</h3><canvas id="chGap"></canvas>
+      <p class="muted small">Ни одно устройство не даёт моделирования процессов (IDEF0), технико-экономического анализа (NPV, IRR, PI),
+        анализа данных и поддержки решений. Эту нишу закрывает разрабатываемая информационная система.</p></div>
+  </div>
+  <div class="card"><b>Вывод.</b> Требуемое быстродействие дают только БАВР 072 и ABB HSTS. БАВР 072 предпочтителен по надёжности,
+    опыту эксплуатации (более 460 объектов) и независимости от импорта.</div>
+</section>
+
+<!-- ДАННЫЕ -->
+<section id="data" class="tab">
+  <div class="note" id="dataNote"></div>
+  <div class="grid2">
+    <div class="card"><h3>Доля остановов по типу защиты</h3><canvas id="chProt"></canvas></div>
+    <div class="card"><h3>Доля остановов по типу события</h3><canvas id="chEvent"></canvas></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Описательная статистика</h3><div class="table-wrap"><table id="descTable"></table></div>
+      <p class="muted small">Пропуски объясняются смыслом данных: остаточное напряжение есть только у провалов и прерываний, THD только у событий превышения THD.</p></div>
+    <div class="card"><h3>Корреляция признаков (коэффициент Пирсона)</h3><div class="table-wrap"><table id="corrTable" class="heat"></table></div>
+      <p class="muted small">Чем дольше станок выдерживает перерыв питания, тем реже он останавливается. Пустая ячейка: признаки не бывают заданы одновременно.</p></div>
+  </div>
+  <div class="card"><h3>Станки цеха</h3><div class="table-wrap"><table id="machTable"></table></div></div>
+</section>
+
+<!-- МОДЕЛЬ -->
+<section id="model" class="tab">
+  <div class="note">Бинарная классификация: остановится ли станок при событии ПКЭ. Одно наблюдение: пара «событие × работавший станок».
+    Модель: случайный лес (300 деревьев, глубина до 8, балансировка классов). Разбиение 70/30 со стратификацией.</div>
+  <div class="kpis" id="mKpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Матрица ошибок на тесте</h3><div id="cmBox" class="cm"></div>
+      <p class="muted small" id="cmNote"></p></div>
+    <div class="card"><h3>Важность признаков, сгруппированных по смыслу</h3><canvas id="chImp"></canvas></div>
+  </div>
+  <div class="card"><h3>Кросс-валидация на 5 частях</h3><div class="table-wrap"><table id="cvTable"></table></div>
+    <p class="muted small">Результат разбиения 70/30 лежит в диапазоне кросс-валидации, значит он устойчив и не случаен.</p></div>
+  <div class="card"><b>Ограничение.</b> Данные тестовые: события сформированы по инженерным правилам. Останов при превышении THD задан случайно
+    с вероятностью около 20 %, поэтому его не предсказывает ни один признак. Почти все ошибки модели приходятся на события THD.</div>
+</section>
+
+<!-- ПРОГНОЗ -->
+<section id="predict" class="tab">
+  <div class="grid2">
+    <div class="card">
+      <h3>Параметры события и станка</h3>
+      <div class="presets">Пример:
+        <button data-ev="sag">провал 60 %, 150 мс</button>
+        <button data-ev="short">короткий провал 25 мс</button>
+        <button data-ev="both">провал на обоих вводах</button>
+        <button data-ev="thd">превышение THD</button>
+      </div>
+      <form id="pForm" class="form" onsubmit="return false"></form>
+      <button class="primary" id="pBtn">Рассчитать</button>
+      <div class="error" id="pErr"></div>
+    </div>
+    <div class="card" id="pOut"><h3>Результат</h3><p class="muted">Задайте параметры и нажмите «Рассчитать».</p></div>
+  </div>
+</section>
+
+<!-- СЦЕНАРИИ -->
+<section id="scen" class="tab">
+  <div class="card">
+    <h3>Одно событие: что будет со станками при разной защите</h3>
+    <div class="form" id="sEvForm"></div>
+    <div class="table-wrap"><table id="sEvTable"></table></div>
+    <div class="stat3" id="sEvStats" style="margin-top:14px"></div>
+  </div>
+  <div class="card">
+    <h3>Год работы цеха: какую защиту поставить на каждый станок</h3>
+    <p class="muted small">Расчёт по 89 событиям ПКЭ в рабочее время за год (01.11.2025-31.10.2026). Для провалов, прерываний и перенапряжений исход
+      определяется правилом «защита быстрее станка», которое совпадает с данными в 100 % случаев; для превышения THD вероятность останова 20 %.
+      Потери одного останова взяты средними по каждому станку.</p>
+    <div class="presets" style="margin-bottom:10px">Все станки:
+      <button data-all="cur">как сейчас</button><button data-all="БАВР">БАВР 072</button><button data-all="Zelio">Zelio Logic</button><button data-all="Нет">без защиты</button></div>
+    <div class="table-wrap"><table id="sYearTable"></table></div>
+    <div class="stat3" id="sYearStats" style="margin-top:14px"></div>
+    <div style="margin-top:12px"><button class="primary" id="toEcon">Передать экономию в расчёт эффективности</button></div>
+  </div>
+</section>
+
+<!-- ЭКОНОМИКА -->
+<section id="econ" class="tab">
+  <div class="grid2">
+    <div class="card">
+      <h3>Параметры проекта</h3>
+      <div class="presets">Пример:
+        <button data-pr="main">БАВР 072 на вводе главного щита</button>
+        <button data-pr="big">крупный проект</button>
+      </div>
+      <form id="eForm" class="form" onsubmit="return false"></form>
+      <p class="muted small" id="eSrc"></p>
+    </div>
+    <div class="card dark">
+      <h3>Показатели эффективности</h3>
+      <div class="facts" id="eFacts"></div>
+      <p class="muted small">NPV: выгода за весь срок за вычетом вложений, приведённая к сегодняшнему дню. IRR: ставка, при которой NPV равен нулю.
+        PI: сколько рублей приведённой выгоды приносит рубль вложений.</p>
+    </div>
+  </div>
+  <div class="card"><h3>Накопленный дисконтированный денежный поток, млн ₽</h3><div class="chart-mid"><canvas id="chNpv"></canvas></div></div>
+</section>
+
+<!-- МОНТЕ-КАРЛО -->
+<section id="mc" class="tab">
+  <div class="card">
+    <h3>Имитационное моделирование годовых потерь</h3>
+    <p class="muted small">Число событий ПКЭ в рабочее время за год случайно (распределение Пуассона). Каждое событие выбирается случайно из реальных событий
+      года, исход для каждого станка считается так же, как в сценариях. Сравниваются текущая схема и выбранный вариант защиты.</p>
+    <form class="form" id="mcForm" onsubmit="return false"></form>
+    <button class="primary" id="mcBtn">Запустить моделирование</button>
+  </div>
+  <div class="stat3" id="mcStats" style="margin-bottom:18px"></div>
+  <div class="card"><h3>Распределение годовых потерь, тыс. ₽</h3><canvas id="chMc"></canvas></div>
+</section>
+
+<!-- О ПРОЕКТЕ -->
+<section id="about" class="tab">
+  <div class="card prose">
+    <h3>О проекте</h3>
+    <p><b>Тема.</b> Разработка информационной модели для анализа влияния качества электрической энергии на эффективность производства
+      на станках ЧПУ с применением интеллектуального анализа данных. Автор: к.э.н., доц. Ахмедов Э.Р., МГТУ «СТАНКИН», 2026.</p>
+    <p><b>Данные.</b> Представление <code>v_ml_machine_event</code> базы PrintFactoryDB: механический цех, 6 станков ЧПУ, два ввода 10 кВ,
+      150 событий ПКЭ за год, из них 89 в рабочее время; 518 пар «событие × работавший станок», 211 остановов, потери 1,40 млн ₽.
+      Данные тестовые, сформированы по инженерным правилам с параметрами из источников.</p>
+    <p><b>Модель.</b> Случайный лес scikit-learn обучается скриптом <code>ml/train.py</code>; деревья выгружаются в JSON, и прогноз считается
+      прямо в браузере, без сервера. Поэтому сайт работает на GitHub Pages.</p>
+    <p><b>Стек.</b> Python, pandas, scikit-learn (обучение); HTML, CSS, JavaScript, Chart.js (сайт).</p>
+    <p id="links"></p>
+    <h3>Архитектура информационной системы</h3>
+    <table class="api">
+      <tr><td>Уровень представления</td><td>веб-интерфейс, интерактивные графики, формы ввода, отчёты</td></tr>
+      <tr><td>Уровень логики</td><td>Python, pandas, scikit-learn: технико-экономический и интеллектуальный анализ</td></tr>
+      <tr><td>Уровень данных</td><td>SQL Server: 20 таблиц, 5 представлений, 30 внешних ключей; интеграция с MES, ERP, SCADA</td></tr>
+    </table>
+  </div>
+</section>
+</main>
+<footer>Итоговая аттестация · МГТУ «СТАНКИН» · Москва, 2026</footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
